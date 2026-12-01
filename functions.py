@@ -1032,8 +1032,8 @@ def carbonation_depth_possan_by_type(f_ck: np.ndarray | float, t: np.ndarray | f
                                    )
 
 
-def generate_latent_variables(n_latent_samples: int, mean: float = 1.0, cov: float = 0.02, rh_base: float | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    r"""Generates the latent multipliers related to the durability problem, all with mean `mean` and coefficient of variation `cov`, but not all from the same family.
+def generate_latent_variables(n_latent_samples: int, mean: float = 1.0, cov: float | tuple[float, float, float] = 0.02, rh_base: float | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    r"""Generates the latent multipliers related to the durability problem, all with mean `mean`, each with its own coefficient of variation `cov`, and not all from the same family.
 
     A plain ``Normal(mean, cov*mean)`` multiplier, as used previously, has unbounded support: at the
     low coefficients of variation this pipeline started with (~2%) that is harmless, but raising `cov`
@@ -1057,7 +1057,9 @@ def generate_latent_variables(n_latent_samples: int, mean: float = 1.0, cov: flo
 
     :param n_latent_samples: Number of latent samples to generate
     :param mean: Mean of the latent multipliers
-    :param cov: Coefficient of variation of the latent multipliers
+    :param cov: Coefficient of variation of the latent multipliers. Either a tuple
+        ``(cov_fck, cov_rh, cov_cover)``, in the same order as the design variables
+        [fck, rh, cover], or a single float applied to all three
     :param rh_base: Nominal (pre-latent) RH of the design point being sampled, used to place the
         upper truncation bound for `rh_latent` at ``100 / rh_base``. `None` skips the upper bound
         (left-truncated at zero only)
@@ -1065,13 +1067,14 @@ def generate_latent_variables(n_latent_samples: int, mean: float = 1.0, cov: flo
     :return: Sampled multipliers for relative humidity, concrete compressive strength, and concrete cover
     """
 
-    scale = cov * mean
+    cov_fck, cov_rh, cov_cover = np.broadcast_to(np.asarray(cov, dtype=float), (3,))
 
-    sigma_ln   = np.sqrt(np.log(1.0 + cov ** 2))
-    mu_ln      = np.log(mean) - sigma_ln ** 2 / 2.0
-    fck_latent = np.random.lognormal(mean=mu_ln, sigma=sigma_ln, size=n_latent_samples)
-    cov_latent = np.random.lognormal(mean=mu_ln, sigma=sigma_ln, size=n_latent_samples)
+    sigma_ln_fck   = np.sqrt(np.log(1.0 + cov_fck ** 2))
+    sigma_ln_cover = np.sqrt(np.log(1.0 + cov_cover ** 2))
+    fck_latent     = np.random.lognormal(mean=np.log(mean) - sigma_ln_fck ** 2 / 2.0, sigma=sigma_ln_fck, size=n_latent_samples)
+    cov_latent     = np.random.lognormal(mean=np.log(mean) - sigma_ln_cover ** 2 / 2.0, sigma=sigma_ln_cover, size=n_latent_samples)
 
+    scale = cov_rh * mean
     a = (0.0 - mean) / scale
     b = (100.0 / rh_base - mean) / scale if rh_base is not None else np.inf
     rh_latent = stats.truncnorm.rvs(a, b, loc=mean, scale=scale, size=n_latent_samples)
@@ -1101,7 +1104,7 @@ def _interp_profile_at(calendar_years: np.ndarray, depths: np.ndarray, year_quer
     return depths[:, k] + frac * (depths[:, k + 1] - depths[:, k])
 
 
-def emulator_function_time_durability(x: np.ndarray, names_x_variables: list, cement_type: int = 3, installation_year: int = 1990, exposure_conditions: int = 2, ad: float = 10.0, time_step: float = 0.0, n_latent_samples: int = 1000, latent_cov: float = 0.02, n_starts: int = 15, seed: int = 42, verbose: bool = False, co2_scenario: str = "SSP2-4.5") -> tuple[pd.DataFrame, pd.DataFrame]:
+def emulator_function_time_durability(x: np.ndarray, names_x_variables: list, cement_type: int = 3, installation_year: int = 1990, exposure_conditions: int = 2, ad: float = 10.0, time_step: float = 0.0, n_latent_samples: int = 1000, latent_cov: float | tuple[float, float, float] = 0.02, n_starts: int = 15, seed: int = 42, verbose: bool = False, co2_scenario: str = "SSP2-4.5") -> tuple[pd.DataFrame, pd.DataFrame]:
     """Compute the emulator of carbonation depth for durability analysis of reinforced concrete sections.
 
     The simulator is the closed-form Possan et al. (2016) carbonation model
@@ -1115,7 +1118,8 @@ def emulator_function_time_durability(x: np.ndarray, names_x_variables: list, ce
     :param seed: Seed used by pyGLAM to draw extra multi-start points once `n_starts` exceeds its
         fixed shape grid, for reproducible fits
     :param co2_scenario: SSP1-2.6, SSP2-4.5 (default), or SSP5-8.5
-    :param latent_cov: Coefficient of variation of the RH/fck/cover latent multipliers, passed
+    :param latent_cov: Coefficient of variation of the latent multipliers, as a tuple
+        ``(cov_fck, cov_rh, cov_cover)`` or a single float for all three, passed
         through to `generate_latent_variables`. The 2% default is very low for real execution
         variability (concrete cover/strength CoVs of 15-30%+ are routinely reported in the
         literature); raise it here for a more realistic — and more conservative — Pf/RUL estimate
@@ -1252,7 +1256,7 @@ def emulator_function_time_durability(x: np.ndarray, names_x_variables: list, ce
     return df_full, df_unique
 
 
-def generate_dataset_at_time_durability(x_train: np.ndarray, x_val: np.ndarray, time_step: float, cement_type: int = 3, installation_year: int = 1990, exposure_conditions: int = 2, ad: float = 10.0, n_latent_samples: int = 1000, latent_cov: float = 0.02, n_starts: int = 15, seed: int = 42, output_dir: str | Path = '.', save: bool = True, verbose: bool = True, co2_scenario: str = "SSP2-4.5") -> dict:
+def generate_dataset_at_time_durability(x_train: np.ndarray, x_val: np.ndarray, time_step: float, cement_type: int = 3, installation_year: int = 1990, exposure_conditions: int = 2, ad: float = 10.0, n_latent_samples: int = 1000, latent_cov: float | tuple[float, float, float] = 0.02, n_starts: int = 15, seed: int = 42, output_dir: str | Path = '.', save: bool = True, verbose: bool = True, co2_scenario: str = "SSP2-4.5") -> dict:
     """Stage 1 of the split durability pipeline: run the emulator on the training and validation design samples at a single time step, and save both datasets to disk.
 
     This is the only stage that evaluates the Possan carbonation model, draws latent samples and fits the GLD — the expensive part that `Processing time (s)` measures. Splitting it from the PCE fit (`train_and_validate_pce_from_dataset_durability`) lets the dataset be generated once, in its own notebook, and the PCE refit or re-validated later without repeating any simulation.
@@ -1268,7 +1272,8 @@ def generate_dataset_at_time_durability(x_train: np.ndarray, x_val: np.ndarray, 
     :param ad: Pozzolanic material in the concrete, relative to the cement mass (%), passed through
         to `emulator_function_time_durability`
     :param n_latent_samples: Number of latent samples per design sample. Also used as the filename prefix
-    :param latent_cov: Coefficient of variation of the RH/fck/cover latent multipliers, passed
+    :param latent_cov: Coefficient of variation of the latent multipliers, as a tuple
+        ``(cov_fck, cov_rh, cov_cover)`` or a single float for all three, passed
         through to `emulator_function_time_durability`
     :param n_starts: Number of pyGLAM multi-start attempts per GLAM fit, passed through to
         `emulator_function_time_durability`
