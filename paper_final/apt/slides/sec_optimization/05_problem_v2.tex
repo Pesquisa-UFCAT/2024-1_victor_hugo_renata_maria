@@ -1,0 +1,30 @@
+\begin{frame}{Optimization Problem}
+
+\justifying
+
+\begin{exampleblock}{Formulation}
+\[
+\begin{aligned}
+  \min_{g_\mathrm{lim}} \quad & \mathbb{E}\left[N_\mathrm{rep}(g_\mathrm{lim})\right] \\
+  \text{s.t.} \quad & P_\mathrm{dep}(g_\mathrm{lim}) \le \Phi(-\beta_\mathrm{target})
+\end{aligned}
+\]
+\end{exampleblock}
+
+\small
+\textbf{How each evaluation works}
+\begin{enumerate}
+  \item Build the schedule $t_1, t_2, \dots$ from $g_d(t)$ and $g_\mathrm{lim}$.
+  \item Simulate many elements from the emulator cloud over 100 years.
+  \item Count repairs ($N_\mathrm{rep}$) and elements that depassivate ($P_\mathrm{dep}$).
+\end{enumerate}
+
+\begin{block}{Solution}
+$P_\mathrm{dep}$ falls as $g_\mathrm{lim}$ grows, so
+$g^{\ast}_\mathrm{lim} = \min\{ g_\mathrm{lim} : P_\mathrm{dep} \le \Phi(-\beta_\mathrm{target}) \}$,
+by bisection with common random numbers.
+\end{block}
+
+{\scriptsize $0 \le g_\mathrm{lim} \le c_\mathrm{nom}$. $\beta_\mathrm{target} = 1.3 \Rightarrow \Phi(-\beta) = 0.097$ (fib Bulletin 34).}
+
+\end{frame}

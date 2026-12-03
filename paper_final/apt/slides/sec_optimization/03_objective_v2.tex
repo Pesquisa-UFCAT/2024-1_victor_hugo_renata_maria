@@ -1,0 +1,42 @@
+\begin{frame}{Preventive Repair: What We Optimize}
+
+\justifying
+
+\begin{exampleblock}{Goal}
+\justifying
+Repair \emph{before} the rebar depassivates, with as few repairs as possible,
+keeping the risk of depassivation under a target.
+\end{exampleblock}
+
+\vspace{0.1cm}
+
+\begin{columns}[T,onlytextwidth]
+  \column{0.48\textwidth}
+  \small
+  \textbf{Cost to minimize}
+  \[
+    N_\mathrm{rep}(g_\mathrm{lim})
+  \]
+  Planned repairs in $T = 100$ years, set by the schedule from $g_d(t)$ and $g_\mathrm{lim}$.
+
+  \column{0.48\textwidth}
+  \small
+  \textbf{Safety requirement}
+  \[
+    P_\mathrm{dep} = P\big[\exists\, t \le T:\ g(t) \le 0\big]
+  \]
+  Probability of depassivating at least once in the lifetime.
+\end{columns}
+
+\vspace{0.1cm}
+
+\begin{block}{Changes from the previous version}
+\small
+\begin{itemize}
+  \item No price on failure: ``do not let it fail'' is now a \textbf{constraint}.
+  \item Failure still occurs in the simulation. We \emph{count} it, we do not \emph{price} it.
+  \item Limit state $g = 0$: no propagation model needed.
+\end{itemize}
+\end{block}
+
+\end{frame}

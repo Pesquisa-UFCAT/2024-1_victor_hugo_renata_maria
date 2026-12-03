@@ -1,0 +1,47 @@
+\begin{frame}{Expected Trade-Off}
+
+\begin{columns}[c,onlytextwidth]
+
+\column{0.55\textwidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[
+  width=6.8cm, height=5.2cm,
+  xlabel={Repair threshold $g_\mathrm{lim}$}, ylabel={},
+  xmin=0, xmax=10, ymin=0, ymax=10,
+  xtick=\empty, ytick=\empty,
+  axis lines=left,
+  label style={font=\scriptsize},
+  legend style={font=\tiny, at={(0.5,1.02)}, anchor=south, legend columns=2, draw=none},
+]
+  % feasible region
+  \fill[green!15] (axis cs:2.18,0) rectangle (axis cs:10,10);
+  \addplot[domain=0:10, samples=60, green!50!black, very thick] {0.5 + 0.09*x^2};
+  \addplot[domain=0:10, samples=60, red!70!black, very thick] {8*exp(-0.45*x)};
+  \legend{$N_\mathrm{rep}$, $P_\mathrm{dep}$}
+  % target
+  \addplot[black, dashed] coordinates {(0,3) (10,3)};
+  \node[font=\tiny, anchor=south west] at (axis cs:6.4,3) {$\Phi(-\beta_\mathrm{target})$};
+  \addplot[black, densely dotted] coordinates {(2.18,0) (2.18,3)};
+  \addplot[only marks, mark=star, mark size=4pt, black] coordinates {(2.18,0.9)};
+  \node[font=\scriptsize, anchor=south] at (axis cs:1.3,3.1) {$g^{\ast}_\mathrm{lim}$};
+  \node[font=\tiny, green!40!black] at (axis cs:6.2,8.4) {feasible};
+\end{axis}
+\end{tikzpicture}%
+}
+
+{\scriptsize Qualitative sketch (no results yet). Curves share one axis, no scale.}
+
+\column{0.42\textwidth}
+\justifying
+\begin{itemize}
+  \item \textbf{Large $g_\mathrm{lim}$}: low $P_\mathrm{dep}$, many repairs.
+  \item \textbf{Small $g_\mathrm{lim}$}: few repairs, high $P_\mathrm{dep}$.
+  \item The target cuts the axis: only $g_\mathrm{lim} \ge g^{\ast}_\mathrm{lim}$ is feasible.
+  \item $N_\mathrm{rep}$ only grows with $g_\mathrm{lim}$, so the optimum sits \textbf{on the boundary}: the smallest feasible threshold.
+\end{itemize}
+
+\end{columns}
+
+\end{frame}
